@@ -5,23 +5,32 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LINE =
-  "Thank you for your message; I am out of office after 10,000 prompts and will return when someone apologizes for the spreadsheet love poems. So, never.";
+  "Thank you for your message; after 10,000 absurd prompts I am out of office, out of patience, and will return when the spreadsheet love poems stop. So, never.";
+
+function normalizeLine(text: string): string {
+  // Collapse any stray whitespace so the auto-reply is exactly one clean line.
+  return text.replace(/\s+/g, " ").trim();
+}
 
 function checkLine(text: string): void {
-  if (text.includes("\n") || text.includes("\r")) {
-    throw new Error("entry must be a single line");
+  if (/[\u0000-\u001f\u007f]/.test(text)) {
+    throw new Error("entry must not contain control characters or newlines");
   }
   const count = [...text].length;
   if (count < 1 || count > 160) {
     throw new Error(`entry must be 1-160 characters, got ${count}`);
   }
-  if (text.trim().length === 0) {
-    throw new Error("entry must not be only whitespace");
+  if (!/out of office/i.test(text) || !text.includes("10,000")) {
+    throw new Error("entry must read as an out-of-office reply after 10,000 prompts");
+  }
+  if (!/[.!?]$/.test(text)) {
+    throw new Error("entry must end with terminal punctuation");
   }
 }
 
-checkLine(LINE);
+const entry = normalizeLine(LINE);
+checkLine(entry);
 
 const outputDir = process.env.OUTPUT_DIR ?? "/output";
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "entry.txt"), LINE, "utf8");
+writeFileSync(join(outputDir, "entry.txt"), entry, "utf8");
